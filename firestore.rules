@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() { return request.auth != null; }
+    function professor() {
+      return logado() && request.auth.token.email_verified == true
+        && request.auth.token.email in ['fagner.pmdf@gmail.com'];
+    }
+    function meuCadastro() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function autorizado() { return logado() && meuCadastro().status == 'autorizado'; }
+    function quizAberto(n) {
+      return get(/databases/$(database)/documents/curso/principal).data.aulas[n].quizAberto == true;
+    }
+
+    // Cadastro: cada pessoa cria o seu, sempre como "pendente". Só o professor muda o status.
+    match /users/{uid} {
+      allow read: if professor() || (logado() && request.auth.uid == uid);
+      allow create: if logado() && request.auth.uid == uid && request.resource.data.status == 'pendente';
+      allow update: if professor()
+        || (logado() && request.auth.uid == uid
+            && request.resource.data.status == resource.data.status
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso']));
+      allow delete: if professor();
+    }
+
+    // Conteúdo: só quem foi autorizado lê. Só o professor escreve.
+    match /curso/{id} { allow read: if professor() || autorizado(); allow write: if professor(); }
+    match /aulas/{n} { allow read: if professor() || autorizado(); allow write: if professor(); }
+    match /quizzes/{n} { allow read: if professor() || (autorizado() && quizAberto(n)); allow write: if professor(); }
+    match /audiosAluno/{id} {
+      allow read: if professor() || autorizado(); allow write: if professor();
+      match /partes/{i} { allow read: if professor() || autorizado(); allow write: if professor(); }
+    }
+
+    // Só o professor: roteiros, revisão em áudio e diário.
+    match /professor/{id} { allow read, write: if professor(); }
+    match /diarios/{n} { allow read, write: if professor(); }
+    match /audiosProf/{id} {
+      allow read, write: if professor();
+      match /partes/{i} { allow read, write: if professor(); }
+    }
+
+    // Quiz: uma resposta por aluno e por aula, gravada uma única vez, com o quiz aberto.
+    match /respostas/{id} {
+      allow read: if professor() || (logado() && id.matches(request.auth.uid + '_[0-9]+'));
+      allow create: if autorizado() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + string(request.resource.data.aula)
+        && quizAberto(string(request.resource.data.aula));
+      allow update, delete: if professor();
+    }
+
+    // Registro de uso: o aluno grava os próprios eventos; só o professor lê.
+    match /eventos/{id} {
+      allow create: if autorizado() && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if professor();
+    }
+  }
+}
