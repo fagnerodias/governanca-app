@@ -5,7 +5,14 @@
   const LISTA = [
     { n: 1, titulo: 'Agência, governança e o Decreto', seg: 95 },
     { n: 2, titulo: 'Princípios, premissas e referências', seg: 98 },
-    { n: 3, titulo: 'Governança em rede e cooperação', seg: 83 }
+    { n: 3, titulo: 'Governança em rede e cooperação', seg: 83 },
+    { n: 4, titulo: 'Agenda e diagnóstico do problema', seg: 88 },
+    { n: 5, titulo: 'Alternativas, escolha e desenho', seg: 77 },
+    { n: 6, titulo: 'Análise ex ante, custo e viabilidade', seg: 85 },
+    { n: 7, titulo: 'Implementação, riscos e piloto', seg: 88 },
+    { n: 8, titulo: 'Processos: do AS-IS ao TO-BE', seg: 71 },
+    { n: 9, titulo: 'Monitoramento e avaliação', seg: 81 },
+    { n: 10, titulo: 'Do painel à decisão', seg: 82 }
   ];
   const V = '2';
   const pasta = new URL('.', document.currentScript.src).href;
