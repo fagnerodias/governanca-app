@@ -2,28 +2,29 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function logado() { return request.auth != null; }
-    function professor() {
-      return logado() && request.auth.token.email_verified == true
-        && request.auth.token.email in ['fagner.pmdf@gmail.com'];
-    }
+    // O app troca PROFESSOR_UID pelo código da conta do professor na hora de publicar estas regras.
+    function professor() { return logado() && request.auth.uid == 'PROFESSOR_UID'; }
     function meuCadastro() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function autorizado() { return logado() && meuCadastro().status == 'autorizado'; }
     function quizAberto(n) {
       return get(/databases/$(database)/documents/curso/principal).data.aulas[n].quizAberto == true;
     }
+    function meuId(id) { return logado() && id.matches(request.auth.uid + '_.*'); }
+    function novo() { return request.resource.data; }
+    function assinado() { return novo().uid == request.auth.uid && novo().quando == request.time; }
 
     // Cadastro: cada pessoa cria o seu, sempre como "pendente". Só o professor muda o status.
     match /users/{uid} {
       allow read: if professor() || (logado() && request.auth.uid == uid);
-      allow create: if logado() && request.auth.uid == uid && request.resource.data.status == 'pendente';
+      allow create: if logado() && request.auth.uid == uid && novo().status == 'pendente';
       allow update: if professor()
         || (logado() && request.auth.uid == uid
-            && request.resource.data.status == resource.data.status
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso']));
+            && novo().status == resource.data.status
+            && novo().diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso']));
       allow delete: if professor();
     }
 
-    // Conteúdo: só quem foi autorizado lê. Só o professor escreve.
+    // Conteúdo, avisos e tarefas: só quem foi autorizado lê. Só o professor escreve.
     match /curso/{id} { allow read: if professor() || autorizado(); allow write: if professor(); }
     match /aulas/{n} { allow read: if professor() || autorizado(); allow write: if professor(); }
     match /quizzes/{n} { allow read: if professor() || (autorizado() && quizAberto(n)); allow write: if professor(); }
@@ -32,7 +33,7 @@ service cloud.firestore {
       match /partes/{i} { allow read: if professor() || autorizado(); allow write: if professor(); }
     }
 
-    // Só o professor: roteiros, revisão em áudio e diário.
+    // Só o professor: roteiros, revisão em áudio, diário e código da chamada.
     match /professor/{id} { allow read, write: if professor(); }
     match /diarios/{n} { allow read, write: if professor(); }
     match /audiosProf/{id} {
@@ -40,18 +41,97 @@ service cloud.firestore {
       match /partes/{i} { allow read, write: if professor(); }
     }
 
-    // Quiz: uma resposta por aluno e por aula, gravada uma única vez, com o quiz aberto.
+    // Quiz: o gabarito de uma pergunta só abre depois que o aluno gravou a resposta dela.
+    match /gabaritos/{n}/q/{i} {
+      allow read: if professor() || (autorizado() && (
+        exists(/databases/$(database)/documents/tentativas/$(request.auth.uid + '_' + n + '_' + i))
+        || exists(/databases/$(database)/documents/respostas/$(request.auth.uid + '_' + n))));
+      allow write: if professor();
+    }
+    match /tentativas/{id} {
+      allow read: if professor() || meuId(id);
+      allow create: if autorizado() && assinado()
+        && novo().keys().hasOnly(['uid', 'aula', 'i', 'r', 'quando'])
+        && novo().i is int && novo().i >= 0 && novo().r is int
+        && id == request.auth.uid + '_' + string(novo().aula) + '_' + string(novo().i)
+        && quizAberto(string(novo().aula))
+        && !exists(/databases/$(database)/documents/respostas/$(request.auth.uid + '_' + string(novo().aula)))
+        && (novo().i == 0 || exists(/databases/$(database)/documents/tentativas/$(request.auth.uid + '_' + string(novo().aula) + '_' + string(novo().i - 1))));
+      allow delete: if professor();
+    }
     match /respostas/{id} {
-      allow read: if professor() || (logado() && id.matches(request.auth.uid + '_[0-9]+'));
-      allow create: if autorizado() && request.resource.data.uid == request.auth.uid
-        && id == request.auth.uid + '_' + string(request.resource.data.aula)
-        && quizAberto(string(request.resource.data.aula));
+      allow read: if professor() || meuId(id);
+      allow create: if autorizado() && novo().uid == request.auth.uid
+        && id == request.auth.uid + '_' + string(novo().aula)
+        && quizAberto(string(novo().aula))
+        && novo().total == get(/databases/$(database)/documents/quizzes/$(string(novo().aula))).data.perguntas.size()
+        && exists(/databases/$(database)/documents/tentativas/$(request.auth.uid + '_' + string(novo().aula) + '_' + string(novo().total - 1)));
       allow update, delete: if professor();
+    }
+
+    // Conversa particular: cada aluno só vê a própria.
+    match /mensagens/{id} {
+      allow read: if professor() || (autorizado() && resource.data.uid == request.auth.uid);
+      allow create: if professor() || (autorizado() && assinado() && novo().de == 'aluno'
+        && novo().keys().hasOnly(['uid', 'de', 'texto', 'quando'])
+        && novo().texto is string && novo().texto.size() > 0 && novo().texto.size() <= 3000);
+      allow update, delete: if professor();
+    }
+    match /leituras/{uid} {
+      allow read: if professor() || (logado() && request.auth.uid == uid);
+      allow write: if professor() || (autorizado() && request.auth.uid == uid && novo().keys().hasOnly(['avisos', 'conversa']));
+    }
+
+    // Entregas: o aluno grava e corrige a própria até o professor encerrar. O horário é o do servidor.
+    function tarefaAberta(t) {
+      return get(/databases/$(database)/documents/curso/mural).data.tarefas[t].encerrada == false;
+    }
+    function entregaOk() {
+      return autorizado() && assinado() && tarefaAberta(novo().tarefa)
+        && novo().texto is string && novo().texto.size() <= 6000
+        && novo().link is string && novo().link.size() <= 600;
+    }
+    match /entregas/{id} {
+      allow read: if professor() || meuId(id) || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if entregaOk() && id == request.auth.uid + '_' + novo().tarefa
+        && novo().keys().hasOnly(['uid', 'tarefa', 'texto', 'link', 'arquivo', 'quando']);
+      allow update: if professor() || (entregaOk() && resource.data.uid == request.auth.uid
+        && resource.data.get('fechada', false) != true
+        && novo().diff(resource.data).affectedKeys().hasOnly(['texto', 'link', 'arquivo', 'quando']));
+      allow delete: if professor();
+    }
+    match /arquivos/{id}/partes/{i} {
+      allow read: if professor() || meuId(id);
+      allow create, update: if autorizado() && meuId(id) && i.matches('[0-9]')
+        && novo().keys().hasOnly(['b64']) && novo().b64 is string && novo().b64.size() <= 900000
+        && tarefaAberta(id.split('_')[1])
+        && (!exists(/databases/$(database)/documents/entregas/$(id))
+            || get(/databases/$(database)/documents/entregas/$(id)).data.get('fechada', false) != true);
+      allow delete: if professor();
+    }
+
+    // Chamada: só vale com o código do momento, dentro do prazo.
+    match /presencas/{id} {
+      allow read: if professor() || meuId(id) || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if autorizado() && assinado()
+        && novo().keys().hasOnly(['uid', 'aula', 'codigo', 'quando'])
+        && id == request.auth.uid + '_' + string(novo().aula)
+        && novo().codigo == get(/databases/$(database)/documents/professor/$('chamada-' + string(novo().aula))).data.codigo
+        && request.time.toMillis() < get(/databases/$(database)/documents/professor/$('chamada-' + string(novo().aula))).data.ate;
+      allow write: if professor();
+    }
+
+    // Aparelhos que pediram notificação.
+    match /aparelhos/{id} {
+      allow read: if professor() || (logado() && resource.data.uid == request.auth.uid);
+      allow create, update: if (professor() || autorizado()) && novo().uid == request.auth.uid
+        && novo().keys().hasOnly(['uid', 'token', 'quando', 'sistema']) && novo().token.size() < 600;
+      allow delete: if professor() || (logado() && resource.data.uid == request.auth.uid);
     }
 
     // Registro de uso: o aluno grava os próprios eventos; só o professor lê.
     match /eventos/{id} {
-      allow create: if autorizado() && request.resource.data.uid == request.auth.uid;
+      allow create: if autorizado() && novo().uid == request.auth.uid;
       allow read, delete: if professor();
     }
   }

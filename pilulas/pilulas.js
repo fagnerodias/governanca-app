@@ -1,5 +1,5 @@
 /* Pílulas de revisão: vídeos curtos em tela cheia, no formato de reels.
-   Módulo independente do app.js: observa a tela e acrescenta os cartões.
+   Este arquivo guarda a lista e o tocador. O app.js desenha os cartões, abre pelo endereço #pilula-N e avisa a turma.
    Para publicar uma pílula nova: suba pilula-N.mp4 e pilula-N.jpg nesta pasta e inclua uma linha em LISTA. */
 (() => {
   const LISTA = [
@@ -12,10 +12,10 @@
   const arq = (p, ext) => pasta + 'pilula-' + p.n + '.' + ext + '?v=' + V;
   const tempo = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
   const PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-  const root = document.getElementById('app');
 
   const css = document.createElement('style');
   css.textContent = `
+.pil,.pil-mini{text-decoration:none}
 .pil{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font:inherit;color:var(--text);cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
 .pil-capa{position:relative;width:66px;height:117px;border-radius:12px;overflow:hidden;flex:none;border:1px solid var(--line);background:#FCFCF9}
 .pil-capa img{width:100%;height:100%;object-fit:cover;display:block}
@@ -38,60 +38,17 @@
 .pilv-lado button:disabled{opacity:.35}`;
   document.head.appendChild(css);
 
-  // ---------- cartões nas telas ----------
+  // ---------- peças que o app usa nas telas ----------
   const capa = (p) => '<span class="pil-capa"><img src="' + arq(p, 'jpg') + '" alt="" loading="lazy"><i>' + PLAY + '</i></span>';
-  function cartao(p) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'pil'; b.dataset.pilula = p.n;
-    b.innerHTML = capa(p) + '<span class="col g4 f1"><span class="peq" style="font-weight:700;color:var(--tealText)">Pílula da aula · ' + tempo(p.seg) + '</span><span class="pil-t">' + p.titulo + '</span><span class="peq mut">Os pontos principais, em vídeo, para relembrar.</span></span>';
-    return b;
-  }
-  function fila() {
-    const d = document.createElement('div');
-    d.className = 'col g8'; d.dataset.pilula = 'fila';
-    d.innerHTML = '<div class="rot">Pílulas para relembrar</div><div class="pil-fila">' + LISTA.map((p) => '<button type="button" class="pil-mini" data-abre="' + p.n + '" aria-label="Assistir à pílula da Aula ' + p.n + ': ' + p.titulo + '">' + capa(p) + '<b>Aula ' + p.n + ' · ' + tempo(p.seg) + '</b></button>').join('') + '</div>';
-    return d;
-  }
-  function coloca() {
-    if (root.querySelector('[data-pilula]')) return;
-    const m = location.hash.match(/^#\/?([a-z]+)(?:[-/](\d+))?$/);
-    // Só entra onde o conteúdo da aula já carregou, ou seja, para quem está logado e autorizado.
-    const esq = root.querySelector('[data-act="audio"][data-id^="esquenta"]');
-    if (m && m[1] === 'aula' && esq) {
-      const p = LISTA.find((x) => x.n === Number(m[2])), alvo = esq.closest('.plum') || esq.closest('.card');
-      if (p && alvo) alvo.after(cartao(p));
-      return;
-    }
-    const lista = root.querySelector('.cab'), linha = root.querySelector('a.aula');
-    if (lista && linha && root.querySelector('.nav') && (!m || m[1] === 'aulas')) {
-      let bloco = lista; while (bloco.parentElement && !bloco.parentElement.classList.contains('app')) bloco = bloco.parentElement;
-      bloco.before(fila());
-    }
-  }
-  new MutationObserver(coloca).observe(root, { childList: true, subtree: true });
-  coloca();
-  root.addEventListener('click', (e) => {
-    const b = e.target.closest('.pil,[data-abre]'); if (!b) return;
-    abre(Number(b.dataset.abre || b.dataset.pilula));
-  });
-
-  // Se um áudio do app estiver tocando, para antes de abrir o vídeo.
-  let somApp = null, somId = null;
-  const tocaOriginal = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function () { if (this instanceof HTMLAudioElement) somApp = this; return tocaOriginal.apply(this, arguments); };
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b && b.dataset.act !== 'tema') somId = b.dataset.act === 'audio' ? b.dataset.id : null; }, true);
-  function paraAudio() {
-    if (!somApp || somApp.paused) return;
-    const b = somId && [...root.querySelectorAll('[data-act="audio"]')].find((x) => x.dataset.id === somId);
-    if (b) b.click(); else somApp.pause();
-  }
+  const cartao = (p) => '<a class="pil" href="#pilula-' + p.n + '">' + capa(p) + '<span class="col g4 f1"><span class="peq" style="font-weight:700;color:var(--tealText)">Pílula da aula · ' + tempo(p.seg) + '</span><span class="pil-t">' + p.titulo + '</span><span class="peq mut">Os pontos principais, em vídeo, para relembrar.</span></span></a>';
+  const mini = (p) => '<a class="pil-mini" href="#pilula-' + p.n + '" aria-label="Assistir à pílula da Aula ' + p.n + ': ' + p.titulo + '">' + capa(p) + '<b>Aula ' + p.n + ' · ' + tempo(p.seg) + '</b></a>';
 
   // ---------- tela cheia ----------
-  let tela = null, volta = null;
-  function abre(n) {
+  // aoFechar: o que fazer no X ou no Esc. aoVer(n): chamado quando a pessoa passa da metade do vídeo.
+  let tela = null, encerra = null;
+  function abre(n, aoFechar, aoVer) {
     if (tela) return;
-    volta = document.activeElement;
-    paraAudio();
+    const vistas = {};
     tela = document.createElement('div');
     tela.className = 'pilv'; tela.setAttribute('role', 'dialog'); tela.setAttribute('aria-modal', 'true'); tela.setAttribute('aria-label', 'Pílulas de revisão');
     const seta = (d) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
@@ -106,6 +63,7 @@
     itens.forEach((it) => {
       const v = it.querySelector('video');
       v.addEventListener('play', () => { it.classList.add('toca'); const e = it.querySelector('.pilv-erro'); if (e) e.remove(); });
+      v.addEventListener('timeupdate', () => { const k = Number(it.dataset.n); if (!vistas[k] && v.duration && v.currentTime > v.duration / 2) { vistas[k] = 1; aoVer(k); } });
       v.addEventListener('pause', () => it.classList.remove('toca'));
       v.addEventListener('error', () => { if (it.querySelector('.pilv-erro')) return; const d = document.createElement('div'); d.className = 'pilv-erro'; d.textContent = 'O vídeo não carregou. Confira a internet e toque para tentar de novo.'; it.appendChild(d); });
       it.addEventListener('click', () => { if (v.error) v.load(); if (v.paused) toca(it); else v.pause(); });
@@ -118,21 +76,19 @@
     }), { root: rolo, threshold: [0, .6] });
     itens.forEach((it) => obs.observe(it));
     const tecla = (e) => {
-      if (e.key === 'Escape') history.back();
+      if (e.key === 'Escape') aoFechar();
       else if (e.key === 'ArrowDown') { e.preventDefault(); vai(atual + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); vai(atual - 1); }
       else if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); itens[atual].click(); }
     };
-    tela.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; if (b.dataset.v === 'fecha') history.back(); else vai(atual + Number(b.dataset.v)); });
+    tela.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (!b) return; if (b.dataset.v === 'fecha') aoFechar(); else vai(atual + Number(b.dataset.v)); });
     document.addEventListener('keydown', tecla);
-    // O botão "voltar" do celular fecha o vídeo em vez de sair da tela.
-    history.pushState({ pilula: true }, '');
-    const fecha = () => {
-      window.removeEventListener('popstate', fecha); document.removeEventListener('keydown', tecla); obs.disconnect();
+    encerra = () => {
+      document.removeEventListener('keydown', tecla); obs.disconnect();
       itens.forEach((it) => { const v = it.querySelector('video'); v.pause(); v.removeAttribute('src'); v.load(); });
-      tela.remove(); tela = null; document.documentElement.style.overflow = ''; if (volta && volta.isConnected) volta.focus();
+      tela.remove(); tela = null; encerra = null; document.documentElement.style.overflow = '';
     };
-    window.addEventListener('popstate', fecha);
     tela.querySelector('[data-v="fecha"]').focus();
   }
+  window.GovPilulas = { lista: LISTA, cartao, mini, abre, fecha: () => { if (encerra) encerra(); }, arquivos: (n) => { const p = LISTA.find((x) => x.n === n); return p ? [arq(p, 'mp4'), arq(p, 'jpg')] : []; } };
 })();
