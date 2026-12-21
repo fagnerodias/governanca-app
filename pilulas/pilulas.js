@@ -7,7 +7,7 @@
     { n: 2, titulo: 'Princípios, premissas e referências', seg: 98 },
     { n: 3, titulo: 'Governança em rede e cooperação', seg: 83 }
   ];
-  const V = '1';
+  const V = '2';
   const pasta = new URL('.', document.currentScript.src).href;
   const arq = (p, ext) => pasta + 'pilula-' + p.n + '.' + ext + '?v=' + V;
   const tempo = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
