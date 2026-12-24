@@ -1,5 +1,5 @@
 // Service worker do GovPP: notificações e abertura sem internet.
-const V = 'govpp-cd17274b4d';
+const V = 'govpp-e3b30e6e32';
 const BASE = ['./', 'app.js', 'styles.css', 'capi.png', 'icone-192.png', 'manifest.webmanifest', 'pilulas/pilulas.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(BASE)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== 'govpp-fontes' && k !== 'govpp-videos').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
