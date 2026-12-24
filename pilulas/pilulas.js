@@ -52,18 +52,20 @@
 
   // ---------- tela cheia ----------
   // aoFechar: o que fazer no X ou no Esc. aoVer(n): chamado quando a pessoa passa da metade do vídeo.
+  // quais: números das pílulas que podem aparecer no rolo (sem ela, todas).
   let tela = null, encerra = null;
-  function abre(n, aoFechar, aoVer) {
+  function abre(n, aoFechar, aoVer, quais) {
     if (tela) return;
+    const lista = quais ? LISTA.filter((p) => quais.includes(p.n)) : LISTA;
     const vistas = {};
     tela = document.createElement('div');
     tela.className = 'pilv'; tela.setAttribute('role', 'dialog'); tela.setAttribute('aria-modal', 'true'); tela.setAttribute('aria-label', 'Pílulas de revisão');
     const seta = (d) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
-    tela.innerHTML = '<div class="pilv-rolo">' + LISTA.map((p) => '<div class="pilv-item" data-n="' + p.n + '"><video playsinline preload="none" poster="' + arq(p, 'jpg') + '" src="' + arq(p, 'mp4') + '" aria-label="Pílula da Aula ' + p.n + ': ' + p.titulo + '"></video><span class="pilv-play">' + PLAY + '</span></div>').join('') + '</div>' +
+    tela.innerHTML = '<div class="pilv-rolo">' + lista.map((p) => '<div class="pilv-item" data-n="' + p.n + '"><video playsinline preload="none" poster="' + arq(p, 'jpg') + '" src="' + arq(p, 'mp4') + '" aria-label="Pílula da Aula ' + p.n + ': ' + p.titulo + '"></video><span class="pilv-play">' + PLAY + '</span></div>').join('') + '</div>' +
       '<div class="pilv-lado pilv-topo"><button type="button" data-v="fecha" aria-label="Fechar">' + seta('M6 6l12 12M18 6L6 18') + '</button></div><div class="pilv-lado pilv-pe"><button type="button" data-v="-1" aria-label="Pílula anterior">' + seta('M6 15l6-6 6 6') + '</button><button type="button" data-v="1" aria-label="Próxima pílula">' + seta('M6 9l6 6 6-6') + '</button></div>';
     document.body.appendChild(tela); document.documentElement.style.overflow = 'hidden';
     const rolo = tela.querySelector('.pilv-rolo'), itens = [...tela.querySelectorAll('.pilv-item')];
-    let atual = Math.max(0, LISTA.findIndex((p) => p.n === n));
+    let atual = Math.max(0, lista.findIndex((p) => p.n === n));
     const toca = (it) => { const v = it.querySelector('video'); const r = v.play(); if (r) r.catch(() => {}); };
     const marca = () => { tela.querySelector('[data-v="-1"]').disabled = atual === 0; tela.querySelector('[data-v="1"]').disabled = atual === itens.length - 1; };
     const vai = (i) => { if (itens[i]) itens[i].scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };

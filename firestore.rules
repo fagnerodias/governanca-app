@@ -16,7 +16,12 @@ service cloud.firestore {
     // Cadastro: cada pessoa cria o seu, sempre como "pendente". Só o professor muda o status.
     match /users/{uid} {
       allow read: if professor() || (logado() && request.auth.uid == uid);
-      allow create: if logado() && request.auth.uid == uid && novo().status == 'pendente';
+      allow create: if logado() && request.auth.uid == uid && novo().status == 'pendente'
+        && novo().keys().hasOnly(['nome', 'cargo', 'orgao', 'uf', 'fone', 'email', 'ciente', 'status', 'criadoEm'])
+        && novo().email == request.auth.token.email
+        && novo().nome is string && novo().nome.size() <= 160 && novo().cargo is string && novo().cargo.size() <= 160
+        && novo().orgao is string && novo().orgao.size() <= 160 && novo().uf is string && novo().uf.size() <= 2
+        && novo().fone is string && novo().fone.size() <= 40;
       allow update: if professor()
         || (logado() && request.auth.uid == uid
             && novo().status == resource.data.status
@@ -27,7 +32,12 @@ service cloud.firestore {
     // Conteúdo, avisos e tarefas: só quem foi autorizado lê. Só o professor escreve.
     match /curso/{id} { allow read: if professor() || autorizado(); allow write: if professor(); }
     match /aulas/{n} { allow read: if professor() || autorizado(); allow write: if professor(); }
-    match /quizzes/{n} { allow read: if professor() || (autorizado() && quizAberto(n)); allow write: if professor(); }
+    // O quiz abre quando o professor libera. Quem respondeu continua podendo rever depois que ele fecha.
+    match /quizzes/{n} {
+      allow read: if professor() || (autorizado() && (quizAberto(n)
+        || exists(/databases/$(database)/documents/respostas/$(request.auth.uid + '_' + n))));
+      allow write: if professor();
+    }
     match /audiosAluno/{id} {
       allow read: if professor() || autorizado(); allow write: if professor();
       match /partes/{i} { allow read: if professor() || autorizado(); allow write: if professor(); }
@@ -131,8 +141,34 @@ service cloud.firestore {
 
     // Registro de uso: o aluno grava os próprios eventos; só o professor lê.
     match /eventos/{id} {
-      allow create: if autorizado() && novo().uid == request.auth.uid;
+      allow create: if autorizado() && novo().uid == request.auth.uid
+        && novo().keys().hasOnly(['uid', 'tipo', 'aula', 'quando'])
+        && novo().tipo is string && novo().tipo.size() <= 20 && novo().aula is number && novo().quando is number;
       allow read, delete: if professor();
     }
+
+    // Avaliação da disciplina: a resposta entra sem nome. "avaliou" guarda só que a pessoa já respondeu, para valer uma por aluno.
+    function avaliacaoAberta() {
+      return get(/databases/$(database)/documents/curso/principal).data.get('avaliacao', {}).get('aberta', false) == true;
+    }
+    function textoOk(t, k) { return !(k in t) || (t[k] is string && t[k].size() <= 1500); }
+    match /avaliou/{uid} {
+      allow read: if professor() || (logado() && request.auth.uid == uid);
+      allow create: if autorizado() && request.auth.uid == uid && avaliacaoAberta() && novo().keys().hasOnly(['ok']) && novo().ok == true;
+      allow delete: if professor();
+    }
+    match /avaliacoes/{id} {
+      allow read, delete: if professor();
+      allow create: if autorizado() && avaliacaoAberta()
+        && !exists(/databases/$(database)/documents/avaliou/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/avaliou/$(request.auth.uid))
+        && novo().keys().hasOnly(['v', 'r', 't']) && novo().v == 1
+        && novo().r is map && novo().r.size() <= 40
+        && novo().t is map && novo().t.keys().hasOnly(['manter', 'mudar', 'aplicar'])
+        && textoOk(novo().t, 'manter') && textoOk(novo().t, 'mudar') && textoOk(novo().t, 'aplicar');
+    }
+
+    // Só para o app saber se esta versão das regras já está publicada.
+    match /versao/{v} { allow read: if logado() && v == '2'; }
   }
 }
