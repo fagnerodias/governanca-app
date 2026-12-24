@@ -13,6 +13,10 @@ service cloud.firestore {
     function novo() { return request.resource.data; }
     function assinado() { return novo().uid == request.auth.uid && novo().quando == request.time; }
 
+    function gruposAbertos() {
+      return get(/databases/$(database)/documents/curso/principal).data.get('grupos', {}).get('livre', false) == true;
+    }
+
     // Cadastro: cada pessoa cria o seu, sempre como "pendente". Só o professor muda o status.
     match /users/{uid} {
       allow read: if professor() || (logado() && request.auth.uid == uid);
@@ -25,7 +29,9 @@ service cloud.firestore {
       allow update: if professor()
         || (logado() && request.auth.uid == uid
             && novo().status == resource.data.status
-            && novo().diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso']));
+            && (novo().diff(resource.data).affectedKeys().hasOnly(['ultimoAcesso'])
+                || (novo().diff(resource.data).affectedKeys().hasOnly(['grupo']) && resource.data.status == 'autorizado'
+                    && gruposAbertos() && novo().grupo is string && novo().grupo.matches('g[0-9]{1,2}'))));
       allow delete: if professor();
     }
 
@@ -168,7 +174,48 @@ service cloud.firestore {
         && textoOk(novo().t, 'manter') && textoOk(novo().t, 'mudar') && textoOk(novo().t, 'aplicar');
     }
 
+    // Treino da prova: um documento por aluno, com o que ele já viu e quando cada pergunta volta. Não vale nota.
+    match /treino/{uid} {
+      allow read: if professor() || (logado() && request.auth.uid == uid);
+      allow create, update: if autorizado() && request.auth.uid == uid
+        && novo().keys().hasOnly(['q', 'dias', 'quando']) && novo().quando == request.time
+        && novo().q is map && novo().q.size() <= 300 && novo().dias is map && novo().dias.size() <= 400;
+      allow delete: if professor();
+    }
+
+    // Votação ao vivo: um voto por pessoa em cada rodada, só enquanto ela estiver aberta. Dá para mudar até o professor fechar.
+    function votacao() { return get(/databases/$(database)/documents/curso/votacao).data; }
+    match /votos/{id} {
+      allow read: if professor() || (logado() && id.matches('.*_' + request.auth.uid));
+      allow create, update: if autorizado() && assinado() && novo().keys().hasOnly(['v', 'r', 'uid', 'o', 'quando'])
+        && votacao().aberta == true && novo().v == votacao().id && novo().r == votacao().rodada
+        && novo().o is int && novo().o >= 0 && novo().o < 6
+        && id == novo().v + '_' + string(novo().r) + '_' + request.auth.uid;
+      allow delete: if professor();
+    }
+
+    // Sala de decisão: quem é do grupo registra a decisão do capítulo aberto. O efeito de cada escolha só o professor grava.
+    function sala() { return get(/databases/$(database)/documents/curso/sala).data; }
+    function doGrupo(g) { return autorizado() && meuCadastro().get('grupo', '') == g; }
+    function decisaoOk(d) {
+      return d.keys().hasOnly(['o', 'j', 'b', 'por', 'uid']) && d.uid == request.auth.uid
+        && d.o is int && d.o >= 0 && d.o < 6
+        && d.j is string && d.j.size() >= 10 && d.j.size() <= 400
+        && d.b is string && d.b.size() <= 60 && d.por is string && d.por.size() <= 160;
+    }
+    match /decisoes/{g} {
+      allow read: if professor() || doGrupo(g);
+      allow create: if doGrupo(g) && sala().aberta == true
+        && novo().keys().hasOnly(['d', 'quando']) && novo().quando == request.time
+        && novo().d.keys().hasOnly([string(sala().cap)]) && decisaoOk(novo().d[string(sala().cap)]);
+      allow update: if professor() || (doGrupo(g) && sala().aberta == true
+        && novo().keys().hasOnly(['d', 'quando']) && novo().quando == request.time
+        && novo().d.diff(resource.data.d).affectedKeys().hasOnly([string(sala().cap)]) && decisaoOk(novo().d[string(sala().cap)]));
+      allow delete: if professor();
+    }
+    match /resultados/{g} { allow read: if professor() || doGrupo(g); allow write: if professor(); }
+
     // Só para o app saber se esta versão das regras já está publicada.
-    match /versao/{v} { allow read: if logado() && v == '2'; }
+    match /versao/{v} { allow read: if logado() && v == '3'; }
   }
 }
