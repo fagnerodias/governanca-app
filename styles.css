@@ -166,6 +166,35 @@ h1:focus{outline:none}
 .ciclo{height:34px;border-radius:8px;background:var(--line2);overflow:hidden}.ciclo div{display:flex;gap:2px;height:100%}.ciclo i{min-width:2px;border-radius:2px}.ciclo .a{background:#167D7F}.ciclo .e{background:#B28D43}
 .meses{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px}.meses i{height:26px;border-radius:6px;background:var(--line);font-style:normal;font-size:12px;font-weight:600;color:var(--soft);display:flex;align-items:center;justify-content:center}
 .meses .foi{background:var(--plumTint);color:var(--plumText)}.meses .aqui{background:#12365B;color:#fff}
+/* ciclo da política: a figura usa a cor do momento (ex ante, in itinere, ex post); o painel repete a cor da fase aberta. No painel tudo se mede em em, para crescer junto no computador */
+.tm{--cyA:#12365B;--cyI:#167D7F;--cyP:#B28D43;--cyX:#59626D;--cyt:0px}.tm.escuro{--cyA:#3F72A8;--cyI:#1A8587;--cyP:#B28D43;--cyX:#6A7683}
+.ma,.mc{--f:var(--cyA);--t:#fff;--pf:var(--plumTint);--pt:var(--plumText)}.mi{--f:var(--cyI);--t:#fff;--pf:var(--tealTint);--pt:var(--tealDeep)}.mp{--f:var(--cyP);--t:#1d2a35;--pf:var(--ochreTint);--pt:var(--ochreText)}.mx{--f:var(--cyX);--t:#fff;--pf:var(--seg);--pt:var(--soft)}
+.roda{display:block;width:100%;height:auto;max-width:min(430px,calc((100dvh - var(--cyt) - 20px)*.957));margin:0 auto;user-select:none;-webkit-user-select:none}
+.roda a{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.roda a path,.roda.mini path{fill:var(--f);stroke:var(--f);stroke-width:7;stroke-linejoin:round}
+.roda text{font:600 13.2px Inter,system-ui,sans-serif;text-anchor:middle;fill:var(--t)}.roda .n{font:700 19px "Inter Tight",Inter,sans-serif}
+.roda circle{fill:var(--card);stroke:var(--line);stroke-width:1.5}.roda .mc text{font-size:14.5px;font-weight:700;fill:var(--pt)}
+.roda.comfase a:not(.on) path{fill:var(--pf);stroke:var(--pf)}.roda.comfase a:not(.on) text{fill:var(--pt)}
+.roda .mc.on circle{fill:var(--f);stroke:var(--f)}.roda .mc.on text{fill:var(--t)}
+.roda a:focus-visible path,.roda a:focus-visible circle{stroke:var(--text)}
+.volta path{fill:none;stroke:var(--mark);stroke-width:2;stroke-linecap:round;stroke-dasharray:4 5}.volta .pt{fill:var(--mark);stroke:none}.roda .volta text{font-size:12.5px;font-weight:500;fill:var(--soft)}
+.volta.on path{stroke:var(--tealText);stroke-dasharray:none}.volta.on .pt{fill:var(--tealText);stroke:none}.roda .volta.on text{fill:var(--tealText);font-weight:700}
+.roda.mini{width:60px;height:60px;margin:0;flex:none;max-width:none}.cycart{color:var(--text)}.cycart>svg:last-child{flex:none;color:var(--mark)}
+.cy2,.cyfig{display:flex;flex-direction:column;gap:14px}.cyfig{margin:0 -12px}.cyfig,.cy2{scroll-margin-top:calc(var(--cyt) + 10px)}
+.cypan{display:flex;flex-direction:column;gap:18px;font-size:15px;line-height:1.45}
+.cypan h2{font:700 1.6em/1.12 "Inter Tight",Inter,sans-serif}.cypan h2:focus{outline:none}.cypan h2.cyler{font-size:1.33em;margin-bottom:-8px}.cypan h3{margin:0 0 .5em;font-size:1.07em;line-height:1.3;font-weight:700}
+.cypan header{display:flex;align-items:center;gap:.8em}.cynum{width:46px;height:46px;border-radius:50%;background:var(--f);color:var(--t);font:700 23px/1 "Inter Tight",Inter,sans-serif;display:flex;align-items:center;justify-content:center;flex:none}
+.cyonde,.cyrot{font-size:.87em;font-weight:600;color:var(--pt);margin-bottom:.2em}.cyperg{font:600 1.2em/1.32 "Inter Tight",Inter,sans-serif;text-wrap:balance}
+.cypan ol{list-style:none;padding:0;gap:.6em;counter-reset:p;font-size:inherit}.cypan ol li{counter-increment:p;display:grid;grid-template-columns:1.47em minmax(0,1fr)}.cypan ol li::before{content:counter(p);font-weight:700;color:var(--pt)}
+.cypan .cymom{list-style:none;padding:0;margin-top:6px;gap:5px;font-size:inherit}.cymom li{display:flex;align-items:center;gap:9px}.cymom i{width:14px;height:14px;border-radius:4px;background:var(--f);flex:none}
+.cypro{background:var(--pf);border-radius:18px;padding:16px}.cypan .cypro h3{font:700 1.33em/1.18 "Inter Tight",Inter,sans-serif;margin-bottom:.3em}
+.cypan dl,.cypan dd{margin:0}.cypro dl{display:flex;flex-direction:column;gap:5px;margin-top:12px;font-size:.93em}.cypro dl div{display:grid;grid-template-columns:4.5em minmax(0,1fr)}.cypro dt{font-weight:600;color:var(--pt)}.cypro dd{font-weight:600}
+.cysab{display:flex;flex-direction:column}.cysab div{padding:10px 0;border-top:1px solid var(--line)}.cysab div:last-child{padding-bottom:0}.cysab dt{font-weight:700}.cysab dd{color:var(--soft)}
+.cypan .aviso{font-size:.87em}.cyilus{color:var(--muted);font-size:.87em}.cyseg{display:flex;gap:10px}.cyseg svg{flex:none;color:var(--tealText);margin-top:-1px}
+.cynav{display:flex;flex-direction:column;gap:4px}.cynav .btn{line-height:1.2;padding:8px 16px}.cyfonte{font-size:.87em;line-height:1.4;color:var(--muted)}.cyproj{display:none}
+@media (prefers-reduced-motion:no-preference){.roda a path,.roda circle{transition:fill .22s ease,stroke .22s ease}.roda text{transition:fill .22s ease}}
+@media (min-width:700px){.app.larga{max-width:min(1500px,96vw);padding:16px 24px 24px}.larga>.card .btn{align-self:flex-start;min-width:260px}.larga .cy2{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:32px;align-items:start}.larga .cyfig{margin:0;position:sticky;top:calc(var(--cyt) + 10px)}.larga .cyfig .roda{max-width:calc((100dvh - var(--cyt) - 20px)*.957)}}
+@media (min-width:1000px){.larga .cy2{gap:52px}.larga .cypan{font-size:clamp(17px,.55vw + 10.5px,24px)}.larga .cyproj{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;color:var(--muted)}.larga .cyfig .roda{max-width:calc((100dvh - var(--cyt) - 160px)*.957)}.larga.comproj .cyfig .roda{max-width:calc((100dvh - var(--cyt) - 216px)*.957)}}
 /* telão: tudo se mede em --u, para ler do fundo da sala em qualquer projetor */
 .app.telao{--u:12px;max-width:none;height:100dvh;min-height:0;overflow:hidden;padding:calc(var(--u)*1.6) calc(var(--u)*3) calc(var(--u)*.6);gap:calc(var(--u)*1.4);font-size:calc(var(--u)*2);line-height:1.32}
 .telao h1{font-size:calc(var(--u)*3.2);line-height:1.1}
