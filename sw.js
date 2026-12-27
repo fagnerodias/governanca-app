@@ -1,5 +1,5 @@
 // Service worker do GovPP: notificações e abertura sem internet.
-const V = 'govpp-53e2e76837';
+const V = 'govpp-f6bcecfa6a';
 const BASE = ['./', 'app.js', 'styles.css', 'capi.png', 'icone-192.png', 'manifest.webmanifest', 'pilulas/pilulas.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(BASE)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== 'govpp-fontes' && k !== 'govpp-videos').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(caches.open('govpp-fontes').then((c) => c.match(e.request).then((m) => m || fetch(e.request).then((r) => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r; }))));
     return;
   }
-  if (u.origin !== self.location.origin) return;
+  if (u.origin !== self.location.origin || /\/conteudo\//.test(u.pathname)) return; // o pacote de conteúdo é só do professor e vem sempre da rede
   // Vídeo: com cópia guardada, toca dela (em pedaços, como o iPhone exige); sem cópia, vai direto à rede.
   if (/\.mp4$/.test(u.pathname)) {
     e.respondWith(caches.open('govpp-videos').then((c) => c.match(u.href)).then(async (m) => {

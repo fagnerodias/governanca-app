@@ -195,6 +195,37 @@ h1:focus{outline:none}
 @media (prefers-reduced-motion:no-preference){.roda a path,.roda circle{transition:fill .22s ease,stroke .22s ease}.roda text{transition:fill .22s ease}}
 @media (min-width:700px){.app.larga{max-width:min(1500px,96vw);padding:16px 24px 24px}.larga>.card .btn{align-self:flex-start;min-width:260px}.larga .cy2{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:32px;align-items:start}.larga .cyfig{margin:0;position:sticky;top:calc(var(--cyt) + 10px)}.larga .cyfig .roda{max-width:calc((100dvh - var(--cyt) - 20px)*.957)}}
 @media (min-width:1000px){.larga .cy2{gap:52px}.larga .cypan{font-size:clamp(17px,.55vw + 10.5px,24px)}.larga .cyproj{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;color:var(--muted)}.larga .cyfig .roda{max-width:calc((100dvh - var(--cyt) - 160px)*.957)}.larga.comproj .cyfig .roda{max-width:calc((100dvh - var(--cyt) - 216px)*.957)}}
+/* relembrar: a pergunta, os cartões que abrem ao toque, o desafio na figura e a busca de conceitos */
+.rlq{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1.5px solid var(--pt,var(--line));border-radius:18px;padding:16px}.rlq .cyrot{margin:0}.rlp{font-weight:600;font-size:1.07em;line-height:1.35}
+.rlq .op{min-height:50px;font-size:1em;font-weight:500}.rlq .op[aria-disabled]{cursor:default}.rlq .op small{font-size:.8em}
+.rlr{line-height:1.45}.rlr:empty{margin-top:-10px}.rlr.ok,.rlr.er{border-radius:12px;padding:12px;background:var(--tealTint)}.rlr.er{background:var(--ochreTint)}
+.rlt{font-size:.93em;flex:none;margin:-10px 0 -6px}.rld{color:var(--soft);font-size:.93em;margin-bottom:.4em}
+.rlc details{border-top:1px solid var(--line)}.rlc details:last-child{border-bottom:1px solid var(--line)}
+.rlc summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:12px;font-weight:700;padding:6px 0}.rlc summary::-webkit-details-marker{display:none}
+.rlc summary::after{content:"";width:9px;height:9px;flex:none;margin:-4px 5px 0 auto;border:solid var(--mark);border-width:0 2px 2px 0;transform:rotate(45deg)}.rlc details[open] summary::after{transform:rotate(-135deg);margin-top:5px}
+.rlc p{color:var(--soft);padding-bottom:12px}.rlc details .lin{flex-wrap:wrap;margin-top:-8px;padding-bottom:4px}.rlc .lk{font-size:14px;min-height:40px}
+.rl2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rl2>:only-child{grid-column:1/-1}
+.rlpeca{color:var(--text);display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 8px 12px}.rlpeca .mini{width:84px;height:84px;margin:0 0 6px}.rlpeca b{font:700 16px/1.2 "Inter Tight",Inter,sans-serif}
+.rlconv{color:var(--text);min-height:64px}.rlconv .ic{width:38px;height:38px;border-radius:12px;background:var(--ochreTint);color:var(--ochreText);display:flex;align-items:center;justify-content:center;flex:none}.rlconv .ic svg{width:22px;height:22px}.rlconv>svg{flex:none;color:var(--mark)}.rlconv b{font-size:1.07em;line-height:1.25}.rlconv .med{font-size:.93em;line-height:1.35}
+/* a casa da governança: mesma técnica da roda; as três pedras são claras, porque apoiam e não disputam com os verbos */
+.mg{--f:var(--cyA);--t:#fff;--pf:var(--plumTint);--pt:var(--plumText)}
+.casa .g1{font:700 17px "Inter Tight",Inter,sans-serif}.casa .g2{font-size:13px}.casa .g3{font:700 13.4px "Inter Tight",Inter,sans-serif}.casa .g4{font-size:12px;font-weight:500}.casa .legenda{font-size:12.5px;font-weight:500;fill:var(--soft)}
+.casa a .fio,.casa .fora .fio{fill:none;stroke:var(--t);stroke-width:1.5;opacity:.55}.casa.comfase a:not(.on) .fio{stroke:var(--pt)}
+.casa .mg path,.mini .mg path{fill:var(--pf);stroke:var(--pf)}.casa .mg text{fill:var(--pt)}.casa .mg.on path{fill:var(--f);stroke:var(--f)}.casa .mg.on text{fill:var(--t)}
+.casa .fora path{fill:var(--line2);stroke:var(--line2);stroke-width:7;stroke-linejoin:round}.casa .fora text{fill:var(--muted)}
+.mini .mg path{fill:var(--mark);stroke:var(--mark)}
+/* o desafio: a pergunta em cima, a figura embaixo; no computador, lado a lado */
+.roda a.vaga path{fill:var(--seg);stroke:var(--seg)}.roda a.vaga text{fill:var(--text)}.roda .so{font-size:26px}.roda a[aria-disabled]{cursor:default}
+.roda a.vaga.errada path,.roda.comfase a.errada:not(.on) path{fill:var(--errBg);stroke:var(--errLine)}.roda a.vaga.errada text,.roda.comfase a.errada:not(.on) text{fill:var(--errText)}.roda.comfase a.errada:not(.on) .fio{fill:none;stroke:var(--errText)}
+.dj{display:flex;flex-direction:column;gap:14px}.djp{display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.45}.djl{display:flex;justify-content:space-between;gap:12px;font-size:.87em;font-weight:600;color:var(--muted)}
+.djo{margin-bottom:-8px}.djt{font:700 1.6em/1.15 "Inter Tight",Inter,sans-serif}.djt.djf{font-size:1.27em;line-height:1.3;font-weight:600}.djt:focus,.djn:focus{outline:none}.djs{color:var(--soft)}.djn{font:700 3.4em/1 "Inter Tight",Inter,sans-serif;color:var(--tealText)}
+/* atalhos no alto da tela da aula do professor */
+.pula{position:sticky;top:0;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:8px 12px;background:var(--bg)}.pula::-webkit-scrollbar{display:none}
+.pula button{flex:none;min-height:44px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:14px;font-weight:600}
+.teal .mut{color:var(--soft)}[id^="sec-"]{scroll-margin-top:70px}[id^="sec-"]:focus{outline:none}
+.aula .nome small{display:block;font-size:12.5px;font-weight:600;line-height:1.3}
+@media (min-width:700px){.larga .dj{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:32px;align-items:start}.larga .dj .cyfig{order:-1}}
+@media (min-width:1000px){.larga .dj{gap:52px}.larga .djp{font-size:clamp(17px,.55vw + 10.5px,24px)}}
 /* telão: tudo se mede em --u, para ler do fundo da sala em qualquer projetor */
 .app.telao{--u:12px;max-width:none;height:100dvh;min-height:0;overflow:hidden;padding:calc(var(--u)*1.6) calc(var(--u)*3) calc(var(--u)*.6);gap:calc(var(--u)*1.4);font-size:calc(var(--u)*2);line-height:1.32}
 .telao h1{font-size:calc(var(--u)*3.2);line-height:1.1}

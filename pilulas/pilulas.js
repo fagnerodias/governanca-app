@@ -48,7 +48,7 @@
   // ---------- peças que o app usa nas telas ----------
   const capa = (p) => '<span class="pil-capa"><img src="' + arq(p, 'jpg') + '" alt="" loading="lazy"><i>' + PLAY + '</i></span>';
   const cartao = (p) => '<a class="pil" href="#pilula-' + p.n + '">' + capa(p) + '<span class="col g4 f1"><span class="peq" style="font-weight:700;color:var(--tealText)">Pílula da aula · ' + tempo(p.seg) + '</span><span class="pil-t">' + p.titulo + '</span><span class="peq mut">Os pontos principais, em vídeo, para relembrar.</span></span></a>';
-  const mini = (p) => '<a class="pil-mini" href="#pilula-' + p.n + '" aria-label="Assistir à pílula da Aula ' + p.n + ': ' + p.titulo + '">' + capa(p) + '<b>Aula ' + p.n + ' · ' + tempo(p.seg) + '</b></a>';
+  const mini = (p) => '<a class="pil-mini" href="#pilula-' + p.n + '" aria-label="Pílula, Aula ' + p.n + ' · ' + tempo(p.seg) + ': ' + p.titulo + '">' + capa(p) + '<b>Aula ' + p.n + ' · ' + tempo(p.seg) + '</b></a>';
 
   // ---------- tela cheia ----------
   // aoFechar: o que fazer no X ou no Esc. aoVer(n): chamado quando a pessoa passa da metade do vídeo.
